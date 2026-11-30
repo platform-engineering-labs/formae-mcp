@@ -91,7 +91,7 @@ func TestClassic404OnACollectionStaysAnEmptyList(t *testing.T) {
 func TestHosted404OnACollectionIsARoutingError(t *testing.T) {
 	for name, tc := range collectionCalls {
 		t.Run(name, func(t *testing.T) {
-			c := newTestHostedClient(t, notFoundServer(t), "Bearer live-token", nil)
+			c := newTestHostedClient(t, notFoundServer(t), "Bearer YOUR_TOKEN", nil)
 
 			got, err := tc.call(context.Background(), c)
 			if err == nil {
@@ -125,7 +125,7 @@ func TestCommandStatus404KeepsItsMeaning(t *testing.T) {
 	// them, so it reports both rather than asserting the one that sends the
 	// reader hunting for a command that was never the problem.
 	t.Run("hosted", func(t *testing.T) {
-		c := newTestHostedClient(t, notFoundServer(t), "Bearer live-token", nil)
+		c := newTestHostedClient(t, notFoundServer(t), "Bearer YOUR_TOKEN", nil)
 
 		_, err := c.GetCommandStatus(context.Background(), "cmd-1", "cid")
 		if err == nil {
@@ -147,7 +147,7 @@ func TestCommandStatus404KeepsItsMeaning(t *testing.T) {
 // thing rather than three different misleading ones.
 func TestEveryCallExplainsAGoneInstallation(t *testing.T) {
 	srv := notFoundServer(t)
-	c := newTestHostedClient(t, srv, "Bearer live-token", nil)
+	c := newTestHostedClient(t, srv, "Bearer YOUR_TOKEN", nil)
 	ctx := context.Background()
 
 	calls := map[string]func() error{

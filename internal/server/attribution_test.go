@@ -38,7 +38,7 @@ func hostedServerFor(t *testing.T, srv *httptest.Server) (*Server, execctx.Conte
 	ec := execctx.Context{
 		ProfileName: "acme-prod",
 		Conn:        config.Hosted{Endpoint: srv.URL, Installation: testInstallation},
-		Credential:  secret.New("Bearer live-token"),
+		Credential:  secret.New("Bearer YOUR_TOKEN"),
 		FormaeBin:   "/usr/bin/formae",
 	}
 	s := New("")
@@ -52,7 +52,7 @@ func hostedServerFor(t *testing.T, srv *httptest.Server) (*Server, execctx.Conte
 	// handler test has to build its client through the seam rather than through
 	// the guard. The guard itself is covered directly in routing_test.go.
 	s.newClient = func(ec execctx.Context) (*FormaeClient, error) {
-		c := newTestHostedClientAt(srv, "Bearer live-token", nil)
+		c := newTestHostedClientAt(srv, "Bearer YOUR_TOKEN", nil)
 		return c, nil
 	}
 	return s, ec
@@ -228,13 +228,13 @@ func TestNoResultCarriesTheCredential(t *testing.T) {
 	ec := execctx.Context{
 		ProfileName: "acme-prod",
 		Conn:        config.Hosted{Endpoint: srv.URL, Installation: testInstallation},
-		Credential:  secret.New("Bearer sup3rs3cr3t"),
+		Credential:  secret.New("Bearer YOUR_SECRET_TOKEN"),
 		FormaeBin:   "/usr/bin/formae",
 	}
 	s := New("")
 	s.ctxResolver = &stubResolver{ec: ec}
 	s.newClient = func(execctx.Context) (*FormaeClient, error) {
-		return newTestHostedClientAt(srv, "Bearer sup3rs3cr3t", nil), nil
+		return newTestHostedClientAt(srv, "Bearer YOUR_SECRET_TOKEN", nil), nil
 	}
 
 	res, _, err := s.handleListStacks(context.Background(), nil, tools.ProfileInput{})
@@ -242,7 +242,7 @@ func TestNoResultCarriesTheCredential(t *testing.T) {
 		t.Fatalf("handler: %v", err)
 	}
 	for _, b := range blocks(t, res) {
-		if strings.Contains(b, "sup3rs3cr3t") {
+		if strings.Contains(b, "YOUR_SECRET_TOKEN") {
 			t.Fatalf("a result leaked the credential: %s", b)
 		}
 	}
@@ -313,10 +313,10 @@ func TestEveryAgentBackedHandlerAttributes(t *testing.T) {
 func TestExtractFailureOutputIsBoundedAndScrubbed(t *testing.T) {
 	t.Run("the credential we passed is removed", func(t *testing.T) {
 		got := safeSubprocessOutput(
-			[]byte("plugin refused: Authorization: Bearer sup3rs3cr3t"),
-			secret.New("Bearer sup3rs3cr3t"))
+			[]byte("plugin refused: Authorization: Bearer YOUR_SECRET_TOKEN"),
+			secret.New("Bearer YOUR_SECRET_TOKEN"))
 
-		if strings.Contains(got, "sup3rs3cr3t") {
+		if strings.Contains(got, "YOUR_SECRET_TOKEN") {
 			t.Fatalf("extract output leaked the credential: %s", got)
 		}
 		if !strings.Contains(got, "plugin refused") {
@@ -339,7 +339,7 @@ func TestExtractFailureOutputIsBoundedAndScrubbed(t *testing.T) {
 	// straddles the cutoff partly intact, because the search string is no
 	// longer present in the truncated bytes.
 	t.Run("a credential straddling the cutoff is still removed", func(t *testing.T) {
-		const cred = "Bearer sup3rs3cr3t-and-then-some-more"
+		const cred = "Bearer YOUR_SECRET_TOKEN-and-then-some-more"
 		for offset := -len(cred); offset <= 1; offset++ {
 			start := maxSubprocessOutput + offset
 			if start < 0 {
@@ -350,7 +350,7 @@ func TestExtractFailureOutputIsBoundedAndScrubbed(t *testing.T) {
 
 			got := safeSubprocessOutput(raw, secret.New(cred))
 
-			if strings.Contains(got, "sup3rs3cr3t") {
+			if strings.Contains(got, "YOUR_SECRET_TOKEN") {
 				t.Fatalf("a credential starting at offset %d survived truncation: %q",
 					start, got[max(0, len(got)-160):])
 			}

@@ -23,7 +23,7 @@ func clientLogFixture(t *testing.T) (context.Context, execctx.Context, string) {
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		t.Fatal(err)
 	}
-	ec := execctx.Context{Conn: config.Hosted{Endpoint: config.HostedOrigin, Installation: "3IzNhVWTOwLD9D8HtLtjq9Jb8ic"}, Credential: secret.New("Bearer fixture-token")}
+	ec := execctx.Context{Conn: config.Hosted{Endpoint: config.HostedOrigin, Installation: "3IzNhVWTOwLD9D8HtLtjq9Jb8ic"}, Credential: secret.New("Bearer YOUR_FIXTURE_TOKEN")}
 	return context.WithValue(context.Background(), reportCaptureKey{}, &reportCapture{}), ec, path
 }
 
@@ -43,9 +43,9 @@ func TestClientLogCapturesOnlyNewSanitizedLines(t *testing.T) {
 	ctx, ec, path := clientLogFixture(t)
 	appendClientLog(t, path, "old unrelated log\n")
 	snapshot := snapshotClientLog(ctx, ec)
-	appendClientLog(t, path, "conversion failed: missing schema; password=hunter2 token=fixture-token\n")
+	appendClientLog(t, path, "conversion failed: missing schema; password=YOUR_PASSWORD token=YOUR_FIXTURE_TOKEN\n")
 	got := snapshot.excerpt()
-	if !strings.Contains(got, "missing schema") || strings.Contains(got, "old unrelated") || strings.Contains(got, "hunter2") || strings.Contains(got, "fixture-token") {
+	if !strings.Contains(got, "missing schema") || strings.Contains(got, "old unrelated") || strings.Contains(got, "YOUR_PASSWORD") || strings.Contains(got, "YOUR_FIXTURE_TOKEN") {
 		t.Fatalf("unsafe or incomplete excerpt: %s", got)
 	}
 }

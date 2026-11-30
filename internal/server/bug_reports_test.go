@@ -22,7 +22,7 @@ type reportTransport func(*http.Request) (*http.Response, error)
 
 func (f reportTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 func reportServer(t *testing.T) *Server {
-	s := serverWithStubResolver(t, execctx.Context{ProfileName: "original", Conn: config.Hosted{Endpoint: config.HostedOrigin, Installation: "3IzNhVWTOwLD9D8HtLtjq9Jb8ic"}, Credential: secret.New("Bearer secret-token")})
+	s := serverWithStubResolver(t, execctx.Context{ProfileName: "original", Conn: config.Hosted{Endpoint: config.HostedOrigin, Installation: "3IzNhVWTOwLD9D8HtLtjq9Jb8ic"}, Credential: secret.New("Bearer YOUR_TOKEN")})
 	s.reportTransport = reportTransport(func(r *http.Request) (*http.Response, error) {
 		if r.Method != http.MethodGet {
 			t.Fatal("unexpected report submission")
@@ -36,7 +36,7 @@ func reportRecipientResponse() *http.Response {
 }
 
 func reportInput() prepareBugReportInput {
-	return prepareBugReportInput{Profile: "original", Tool: "apply", Component: "formae", Summary: "failure", Expected: "success", Actual: "failed", Evidence: "local failure", Diagnostics: "password=hunter2 Authorization: Bearer secret-token"}
+	return prepareBugReportInput{Profile: "original", Tool: "apply", Component: "formae", Summary: "failure", Expected: "success", Actual: "failed", Evidence: "local failure", Diagnostics: "password=YOUR_PASSWORD Authorization: Bearer YOUR_TOKEN"}
 }
 func prepared(t *testing.T, s *Server, req *mcp.CallToolRequest) (string, json.RawMessage) {
 	t.Helper()
@@ -63,14 +63,14 @@ func TestBugReportPreviewFrozenAndSessionScoped(t *testing.T) {
 		}
 		calls++
 		body, _ = io.ReadAll(r.Body)
-		if r.URL.Host != "console.formae.ai" || r.Header.Get("Authorization") != "Bearer secret-token" {
+		if r.URL.Host != "console.formae.ai" || r.Header.Get("Authorization") != "Bearer YOUR_TOKEN" {
 			t.Fatal("wrong endpoint/auth")
 		}
 		return &http.Response{StatusCode: 201, Body: io.NopCloser(strings.NewReader(`{"report_id":"` + r.Header.Get("Idempotency-Key") + `","status":"sent","recipient":"support@platform.engineering","duplicate":false}`)), Header: http.Header{}}, nil
 	})
 	req := &mcp.CallToolRequest{Session: new(mcp.ServerSession)}
 	id, preview := prepared(t, s, req)
-	if calls != 0 || strings.Contains(string(preview), "hunter2") || strings.Contains(string(preview), "secret-token") {
+	if calls != 0 || strings.Contains(string(preview), "YOUR_PASSWORD") || strings.Contains(string(preview), "YOUR_TOKEN") {
 		t.Fatalf("unsafe prepare %s", preview)
 	}
 	r, _, _ := s.handleSubmitBugReport(context.Background(), &mcp.CallToolRequest{Session: new(mcp.ServerSession)}, submitBugReportInput{ReportID: id, Confirmed: true})
@@ -117,7 +117,7 @@ func TestBugReportCapturesFailedStatusOriginalContext(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return textResult(`{"Commands":[{"CommandId":"command-1","State":"Failed","ResourceUpdates":[{"ErrorMessage":"plugin crashed","Properties":{"password":"inventory-secret"}}]}]}`), nil
+		return textResult(`{"Commands":[{"CommandId":"command-1","State":"Failed","ResourceUpdates":[{"ErrorMessage":"plugin crashed","Properties":{"password":"YOUR_INVENTORY_SECRET"}}]}]}`), nil
 	})
 	result, err := handler(context.Background(), "tools/call", req)
 	if err != nil {
@@ -146,7 +146,7 @@ func TestBugReportCapturesFailedStatusOriginalContext(t *testing.T) {
 		t.Fatal(r.Content)
 	}
 	body := r.Content[0].(*mcp.TextContent).Text
-	if !strings.Contains(body, `"outcome":"failed"`) || !strings.Contains(body, "command-1") || strings.Contains(body, "inventory-secret") {
+	if !strings.Contains(body, `"outcome":"failed"`) || !strings.Contains(body, "command-1") || strings.Contains(body, "YOUR_INVENTORY_SECRET") {
 		t.Fatal(body)
 	}
 }
@@ -225,7 +225,7 @@ func TestBugReportConcurrentSubmission(t *testing.T) {
 func TestBugReportExpiredAndCredentialChange(t *testing.T) {
 	s := reportServer(t)
 	in := reportInput()
-	in.Summary = "new-credential"
+	in.Summary = "YOUR_NEW_TOKEN"
 	r, _, _ := s.handlePrepareBugReport(context.Background(), nil, in)
 	var preview struct {
 		ReportID string `json:"report_id"`
@@ -233,7 +233,7 @@ func TestBugReportExpiredAndCredentialChange(t *testing.T) {
 	if err := json.Unmarshal([]byte(r.Content[0].(*mcp.TextContent).Text), &preview); err != nil {
 		t.Fatal(err)
 	}
-	s.ctxResolver.(*stubResolver).ec.Credential = secret.New("Bearer new-credential")
+	s.ctxResolver.(*stubResolver).ec.Credential = secret.New("Bearer YOUR_NEW_TOKEN")
 	r, _, _ = s.handleSubmitBugReport(context.Background(), nil, submitBugReportInput{ReportID: preview.ReportID, Confirmed: true})
 	if !r.IsError {
 		t.Fatal("changed sanitizer accepted")
@@ -245,8 +245,8 @@ func TestBugReportExpiredAndCredentialChange(t *testing.T) {
 	}
 }
 func TestBugReportScrubsSensitiveFormats(t *testing.T) {
-	for _, raw := range []string{"password=hunter2", "Authorization: Bearer hunter2", "Cookie: session=hunter2", `{"access_token":"hunter2"}`, "https://user:hunter2@example.org", "-----BEGIN PRIVATE KEY-----\nhunter2\n-----END PRIVATE KEY-----", "token=hunter2"} {
-		if strings.Contains(scrubReport(raw, secret.Value{}), "hunter2") {
+	for _, raw := range []string{"password=YOUR_PASSWORD", "Authorization: Bearer YOUR_PASSWORD", "Cookie: session=YOUR_PASSWORD", `{"access_token":"YOUR_PASSWORD"}`, "https://user:YOUR_PASSWORD@example.org", "-----BEGIN PRIVATE KEY-----\nYOUR_PASSWORD\n-----END PRIVATE KEY-----", "token=YOUR_PASSWORD"} {
+		if strings.Contains(scrubReport(raw, secret.Value{}), "YOUR_PASSWORD") {
 			t.Fatal(raw)
 		}
 	}
@@ -258,7 +258,7 @@ func TestBugReportOriginalCredentialScrubbedInSupplement(t *testing.T) {
 		if _, err := s.resolveCtx(ctx, ""); err != nil {
 			t.Fatal(err)
 		}
-		captureReportLocalDiagnostics(ctx, "local window password=hunter2")
+		captureReportLocalDiagnostics(ctx, "local window password=YOUR_PASSWORD")
 		return errorResult(fmt.Errorf("conversion failed")), nil
 	})
 	result, _ := handler(context.Background(), "tools/call", req)
@@ -267,13 +267,13 @@ func TestBugReportOriginalCredentialScrubbedInSupplement(t *testing.T) {
 	in := reportInput()
 	in.EventID = id
 	in.Profile = ""
-	in.Diagnostics = "old raw secret-token"
+	in.Diagnostics = "old raw YOUR_TOKEN"
 	r, _, _ = s.handlePrepareBugReport(context.Background(), req, in)
 	if r.IsError {
 		t.Fatal(r.Content)
 	}
 	text := r.Content[0].(*mcp.TextContent).Text
-	if strings.Contains(text, "secret-token") || strings.Contains(text, "hunter2") || !strings.Contains(text, "local window") {
+	if strings.Contains(text, "YOUR_TOKEN") || strings.Contains(text, "YOUR_PASSWORD") || !strings.Contains(text, "local window") {
 		t.Fatal(text)
 	}
 }
@@ -337,8 +337,8 @@ func TestBugReportFailureCommandPairing(t *testing.T) {
 	}
 }
 func TestBugReportEscapedJSONSecrets(t *testing.T) {
-	for _, raw := range []string{`{"password":"prefix\"sensitive-tail"}`, `{"pass\u0077ord":"sensitive-tail"}`} {
-		if strings.Contains(scrubReport(raw, secret.Value{}), "sensitive-tail") {
+	for _, raw := range []string{`{"password":"prefix\"YOUR_TAIL_SECRET"}`, `{"pass\u0077ord":"YOUR_TAIL_SECRET"}`} {
+		if strings.Contains(scrubReport(raw, secret.Value{}), "YOUR_TAIL_SECRET") {
 			t.Fatal(raw)
 		}
 	}
@@ -378,9 +378,9 @@ func TestBugReportPartialAndPreviewDestination(t *testing.T) {
 	}
 }
 func TestBugReportSignedURLAndCloudSecrets(t *testing.T) {
-	for _, raw := range []string{`{"SecretAccessKey":"sensitive-tail"}`, "aws_secret_access_key=sensitive-tail", "https://example.org/?X-Amz-Signature=sensitive-tail&other=ok", "https://example.org/?sig=sensitive-tail&other=ok", `{"password":"prefix\u0022sensitive-tail"}`} {
+	for _, raw := range []string{`{"SecretAccessKey":"YOUR_TAIL_SECRET"}`, "aws_secret_access_key=YOUR_TAIL_SECRET", "https://example.org/?X-Amz-Signature=YOUR_TAIL_SECRET&other=ok", "https://example.org/?sig=YOUR_TAIL_SECRET&other=ok", `{"password":"prefix\u0022YOUR_TAIL_SECRET"}`} {
 		got := scrubReport(raw, secret.Value{})
-		if strings.Contains(got, "sensitive-tail") {
+		if strings.Contains(got, "YOUR_TAIL_SECRET") {
 			t.Fatal(raw)
 		}
 		if twice := scrubReport(got, secret.Value{}); twice != got {
@@ -389,21 +389,21 @@ func TestBugReportSignedURLAndCloudSecrets(t *testing.T) {
 	}
 }
 func TestBugReportEncodedOriginalCredential(t *testing.T) {
-	secretValue := secret.New("Bearer original-token")
-	raw := `diagnostic original-\u0074oken`
+	secretValue := secret.New("Bearer YOUR_ORIGINAL_TOKEN")
+	raw := `diagnostic YOUR_ORIGINAL_\u0054OKEN`
 	got := scrubReportFingerprints(scrubReport(raw, secret.Value{}), reportFingerprints(secretValue))
-	if strings.Contains(got, "original-") {
+	if strings.Contains(got, "YOUR_ORIGINAL_") {
 		t.Fatal(got)
 	}
-	if scrubReport(got, secret.New("Bearer different-token")) != got {
+	if scrubReport(got, secret.New("Bearer YOUR_OTHER_TOKEN")) != got {
 		t.Fatal("changed preview")
 	}
 }
 
 func TestBugReportNestedEncodedSecrets(t *testing.T) {
-	for _, raw := range []string{`level=ERROR body={\"password\":\"hunter2\"}`, `{\u0022password\u0022:\u0022hunter2\u0022}`, `body={\\\"password\\\":\\\"hunter2\\\"}`, `body={\"pass\\u0077ord\":\"hunter2\"}`} {
+	for _, raw := range []string{`level=ERROR body={\"password\":\"YOUR_PASSWORD\"}`, `{\u0022password\u0022:\u0022YOUR_PASSWORD\u0022}`, `body={\\\"password\\\":\\\"YOUR_PASSWORD\\\"}`, `body={\"pass\\u0077ord\":\"YOUR_PASSWORD\"}`} {
 		got := scrubReport(raw, secret.Value{})
-		if strings.Contains(got, "hunter2") {
+		if strings.Contains(got, "YOUR_PASSWORD") {
 			t.Fatalf("nested secret leaked: %s", got)
 		}
 		if again := scrubReport(got, secret.Value{}); again != got {
@@ -481,7 +481,7 @@ func TestBugReportDiscoversAndBindsRecipient(t *testing.T) {
 	gets, posts := 0, 0
 	const recipient = "helpdesk@example.org"
 	s.reportTransport = reportTransport(func(r *http.Request) (*http.Response, error) {
-		if r.URL.String() != consoleURL+"/api/v1/installations/3IzNhVWTOwLD9D8HtLtjq9Jb8ic/bug-reports" || r.Header.Get("Authorization") != "Bearer secret-token" {
+		if r.URL.String() != consoleURL+"/api/v1/installations/3IzNhVWTOwLD9D8HtLtjq9Jb8ic/bug-reports" || r.Header.Get("Authorization") != "Bearer YOUR_TOKEN" {
 			t.Fatal("wrong destination or auth")
 		}
 		if r.Method == http.MethodGet {

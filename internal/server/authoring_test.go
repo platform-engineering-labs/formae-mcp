@@ -478,14 +478,14 @@ func TestPrepareAuthoringReturnsUnresolvedDesiredDiagnostics(t *testing.T) {
 }
 
 func TestPrepareAuthoringFreezesRoutedIdentityAcrossProfileEdit(t *testing.T) {
-	ec := hostedCtx("Bearer authoring-token")
+	ec := hostedCtx("Bearer YOUR_AUTHORING_TOKEN")
 	ec.FormaeBin = authoringCLI(t)
 	resolver := &stubResolver{ec: ec}
 	requests := 0
 	agent := mockAgent(t, map[string]http.HandlerFunc{
 		"GET /api/v1/stats": func(w http.ResponseWriter, r *http.Request) {
 			requests++
-			if r.Header.Get("Formae-Installation") != testInstallation || r.Header.Get("Authorization") != "Bearer authoring-token" {
+			if r.Header.Get("Formae-Installation") != testInstallation || r.Header.Get("Authorization") != "Bearer YOUR_AUTHORING_TOKEN" {
 				t.Error("wrong routed installation/auth")
 			}
 			moved := ec
@@ -517,7 +517,7 @@ func TestPrepareAuthoringFreezesRoutedIdentityAcrossProfileEdit(t *testing.T) {
 		if resolved.Conn != ec.Conn {
 			t.Error("client received edited profile")
 		}
-		return newTestHostedClient(t, agent, "Bearer authoring-token", nil), nil
+		return newTestHostedClient(t, agent, "Bearer YOUR_AUTHORING_TOKEN", nil), nil
 	}
 	dir := t.TempDir()
 	result, _, err := s.handlePrepareAuthoring(context.Background(), nil, tools.PrepareAuthoringInput{Profile: "prod", TemporaryDirectory: dir, Stacks: []string{"owned"}})
@@ -534,7 +534,7 @@ func TestPrepareAuthoringFreezesRoutedIdentityAcrossProfileEdit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(marker, []byte(testInstallation)) || bytes.Contains(marker, []byte("authoring-token")) {
+	if !bytes.Contains(marker, []byte(testInstallation)) || bytes.Contains(marker, []byte("YOUR_AUTHORING_TOKEN")) {
 		t.Fatal("wrong or credential-bearing persisted identity")
 	}
 }

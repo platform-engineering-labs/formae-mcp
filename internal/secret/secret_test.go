@@ -10,7 +10,7 @@ import (
 )
 
 // token is recognisable enough that any leak shows up in a substring check.
-const token = "Bearer sup3rs3cr3t-do-not-print-me"
+const token = "Bearer YOUR_SECRET_TOKEN-do-not-print-me"
 
 // assertHidden fails when the rendering leaked the token, and also when it did
 // not produce the mask: a rendering that silently produced nothing at all would
@@ -21,7 +21,7 @@ const token = "Bearer sup3rs3cr3t-do-not-print-me"
 // mask failing, and a consumer decodes it straight back.
 func assertHidden(t *testing.T, what, got string) {
 	t.Helper()
-	if strings.Contains(got, "sup3rs3cr3t") {
+	if strings.Contains(got, "YOUR_SECRET_TOKEN") {
 		t.Fatalf("%s leaked the credential: %s", what, got)
 	}
 	escaped := strings.NewReplacer("<", `\u003c`, ">", `\u003e`).Replace(Mask)
@@ -77,13 +77,13 @@ type holder struct {
 func TestAnUnexportedFieldIsNotProtectedByTheTypeAlone(t *testing.T) {
 	h := holder{name: "prod", credential: New(token)}
 
-	if !strings.Contains(fmt.Sprintf("%v", h), "sup3rs3cr3t") {
+	if !strings.Contains(fmt.Sprintf("%v", h), "YOUR_SECRET_TOKEN") {
 		t.Skip("fmt no longer prints unexported fields reflectively; " +
 			"the caveat on Value can be dropped and holders can stop masking themselves")
 	}
 
 	// The remedy, and the only one: the holder masks.
-	if strings.Contains(fmt.Sprintf("%v", maskedHolder(h)), "sup3rs3cr3t") {
+	if strings.Contains(fmt.Sprintf("%v", maskedHolder(h)), "YOUR_SECRET_TOKEN") {
 		t.Fatal("a holder that masks itself must not leak")
 	}
 }
