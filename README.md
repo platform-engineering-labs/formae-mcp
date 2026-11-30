@@ -147,7 +147,8 @@ Nothing is installed outside your home directory, and nothing needs `sudo`.
 - the formae agent named in your formae profile: a self-hosted agent, or your formae Cloud installation at `cloud.formae.ai`. Forma files, commands and queries you ask for go there;
 - `hub.platform.engineering`, to search the formae plugin catalog;
 - `api.github.com` and `raw.githubusercontent.com`, to fetch examples from the public formae plugin repositories;
-- `console.formae.ai`, only to submit a bug report to formae support when you ask it to and confirm the report's content. During onboarding it also gives you a `console.formae.ai` link to open yourself.
+- `console.formae.ai`, the formae Cloud console. The plugin contacts it only for a bug report you ask for: it looks up where the report will go, and sends the report after you confirm its content. During onboarding it also gives you a link to the console to open yourself.
+- `k.platform.engineering`, only if usage reporting is turned on in your formae profile (`disableUsageReporting` set to `false`). It sends anonymous usage events: a hashed installation ID, the connection mode, the drift preference, the codebase mode and the plugin version, each combination once per session. Set `disableUsageReporting` to `true` to stop them.
 
 It does not read credentials from your environment. Sign-in to formae Cloud goes through `formae login --hosted`, and the credential stays with formae.
 
