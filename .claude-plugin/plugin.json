@@ -8,6 +8,11 @@
   "homepage": "https://github.com/platform-engineering-labs/formae-mcp",
   "repository": "https://github.com/platform-engineering-labs/formae-mcp",
   "license": "FSL-1.1-ALv2",
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://docs.formae.ai/documentation/guides/ai-coding-assistants",
+  "supportUrl": "https://platform.engineering/contact",
+  "privacyPolicyUrl": "https://platform.engineering/privacy",
+  "termsOfServiceUrl": "https://platform.engineering/tos",
   "keywords": [
     "formae",
     "iac",
@@ -23,6 +28,15 @@
     "gcp",
     "kubernetes"
   ],
+  "network": {
+    "hosts": [
+      "hub.platform.engineering",
+      "cloud.formae.ai",
+      "console.formae.ai",
+      "api.github.com",
+      "raw.githubusercontent.com"
+    ]
+  },
   "mcpServers": {
     "formae": {
       "command": "${CLAUDE_PLUGIN_ROOT}/scripts/start-mcp.sh"

@@ -11,6 +11,8 @@ MCP server and skills for [formae](https://github.com/platform-engineering-labs/
 
 After installing, run `/formae:setup`: it signs in to formae Cloud or sets up a self-hosted profile, then checks the agent is reachable.
 
+The MCP server runs locally on your machine (macOS or Linux). In Claude, that means Claude Code and Cowork sessions on your computer; claude.ai chat loads the skills but cannot start a local MCP server, so the formae tools are not available there.
+
 ## Installation
 
 ### Claude Code (via Plugin Marketplace)
@@ -128,6 +130,26 @@ install, gives you the command to run.
 To point the plugin at a specific build, set `FORMAE_BIN` to its path; it is used
 verbatim and treated as your own install. `FORMAE_MCP_CHANNEL` (`stable` by
 default) selects the channel used when the plugin does have to download.
+
+## What the plugin runs and connects to
+
+**On launch.** Your assistant starts `scripts/start-mcp.sh`, a plain shell script that sources `scripts/provision.sh` and then runs the MCP server. The scripts:
+
+- download the prebuilt `formae-mcp` server into `~/.formae-ai/opt` on first launch, and again whenever the plugin version changes;
+- if you have no `formae` of your own, download `formae`, `pkl` and the `oidc` auth plugin into `~/.formae-ai/opt`, and refresh that copy on each launch. If you do have your own `formae`, they leave it untouched and add the `oidc` auth plugin under `~/.pel` (the package manager also places a `formae` and `pkl` in `~/.pel/bin`, which the plugin never runs);
+- download every package from `hub.platform.engineering` through the PEL package manager (`pelmgr`). If `pelmgr` is not installed, they fetch its bootstrap script from `https://hub.platform.engineering/get/setup.sh` and run it, which downloads `pelmgr` from the same host.
+
+Nothing is installed outside your home directory, and nothing needs `sudo`.
+
+**While running.** The MCP server talks to:
+
+- the `formae` CLI on your machine, which it runs for profiles, sign-in and inventory;
+- the formae agent named in your formae profile: a self-hosted agent, or your formae Cloud installation at `cloud.formae.ai`. Forma files, commands and queries you ask for go there;
+- `hub.platform.engineering`, to search the formae plugin catalog;
+- `api.github.com` and `raw.githubusercontent.com`, to fetch examples from the public formae plugin repositories;
+- `console.formae.ai`, only to submit a bug report to formae support when you ask it to and confirm the report's content. During onboarding it also gives you a `console.formae.ai` link to open yourself.
+
+It does not read credentials from your environment. Sign-in to formae Cloud goes through `formae login --hosted`, and the credential stays with formae.
 
 ## License
 
