@@ -39,7 +39,8 @@
   },
   "mcpServers": {
     "formae": {
-      "command": "${CLAUDE_PLUGIN_ROOT}/scripts/start-mcp.sh"
+      "command": "sh",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/start-mcp.sh"]
     }
   }
 }

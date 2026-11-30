@@ -69,7 +69,7 @@ func TestResolveHosted(t *testing.T) {
 			return config.Resolved{
 				Profile:    "prod",
 				Conn:       hosted,
-				Credential: secret.New("Bearer live-token"),
+				Credential: secret.New("Bearer YOUR_TOKEN"),
 			}, nil
 		},
 		bin: testBin(),
@@ -82,7 +82,7 @@ func TestResolveHosted(t *testing.T) {
 	if ec.Conn != config.Connection(hosted) {
 		t.Errorf("Conn = %#v, want the hosted arm", ec.Conn)
 	}
-	if ec.Credential.Reveal() != "Bearer live-token" {
+	if ec.Credential.Reveal() != "Bearer YOUR_TOKEN" {
 		t.Errorf("Credential = %q", ec.Credential.Reveal())
 	}
 }
@@ -115,7 +115,7 @@ func TestContextDoesNotRenderTheCredential(t *testing.T) {
 	ec := Context{
 		ProfileName: "prod",
 		Conn:        config.Hosted{Endpoint: config.HostedOrigin, Installation: "3HzFPXfPDGhwLJJVtaHbmFs6vLa"},
-		Credential:  secret.New("Bearer sup3rs3cr3t"),
+		Credential:  secret.New("Bearer YOUR_SECRET_TOKEN"),
 		FormaeBin:   "/usr/bin/formae",
 	}
 
@@ -123,7 +123,7 @@ func TestContextDoesNotRenderTheCredential(t *testing.T) {
 	if err != nil {
 		t.Fatalf("marshalling the context: %v", err)
 	}
-	if strings.Contains(string(out), "sup3rs3cr3t") {
+	if strings.Contains(string(out), "YOUR_SECRET_TOKEN") {
 		t.Fatalf("a JSON rendering of the context leaked the credential: %s", out)
 	}
 }

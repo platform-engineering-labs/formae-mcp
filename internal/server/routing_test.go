@@ -67,7 +67,7 @@ func TestHostedRequestsCarryTheInstallationExactlyOnce(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	c := newTestHostedClient(t, srv, "Bearer live-token", nil)
+	c := newTestHostedClient(t, srv, "Bearer YOUR_TOKEN", nil)
 	// The request names both headers itself. This is the case that separates
 	// Set from Add: on a fresh header the two are indistinguishable, and a
 	// second routing value is not a warning at the edge but a rejection that
@@ -91,7 +91,7 @@ func TestHostedRequestsCarryTheInstallationExactlyOnce(t *testing.T) {
 	if values[0] != testInstallation {
 		t.Errorf("Formae-Installation = %q, want the routing's own", values[0])
 	}
-	if auth != "Bearer live-token" {
+	if auth != "Bearer YOUR_TOKEN" {
 		t.Errorf("Authorization = %q, want the routing's own", auth)
 	}
 }
@@ -139,7 +139,7 @@ func TestHostedRefusesEveryRedirect(t *testing.T) {
 			}))
 			defer srv.Close()
 
-			c := newTestHostedClient(t, srv, "Bearer live-token", nil)
+			c := newTestHostedClient(t, srv, "Bearer YOUR_TOKEN", nil)
 			_, _, err := c.do(context.Background(), request{Method: "GET", Path: "/api/v1/health"}, noRetry)
 
 			if err == nil {
@@ -212,7 +212,7 @@ func TestHostedClientRequiresACredential(t *testing.T) {
 
 // A credential must not reach a rendering of the client or its routing.
 func TestClientDoesNotRenderTheCredential(t *testing.T) {
-	c, err := newClientFromCtx(hostedCtx("Bearer sup3rs3cr3t"), nil)
+	c, err := newClientFromCtx(hostedCtx("Bearer YOUR_SECRET_TOKEN"), nil)
 	if err != nil {
 		t.Fatalf("newClientFromCtx: %v", err)
 	}
@@ -222,7 +222,7 @@ func TestClientDoesNotRenderTheCredential(t *testing.T) {
 		fmt.Sprintf("%+v", c.route),
 		fmt.Sprintf("%#v", c.route),
 	} {
-		if strings.Contains(rendered, "sup3rs3cr3t") {
+		if strings.Contains(rendered, "YOUR_SECRET_TOKEN") {
 			t.Fatalf("a rendering of the routing leaked the credential: %s", rendered)
 		}
 	}
@@ -231,7 +231,7 @@ func TestClientDoesNotRenderTheCredential(t *testing.T) {
 	if err != nil {
 		t.Fatalf("marshalling the routing: %v", err)
 	}
-	if strings.Contains(string(out), "sup3rs3cr3t") {
+	if strings.Contains(string(out), "YOUR_SECRET_TOKEN") {
 		t.Fatalf("a JSON rendering of the routing leaked the credential: %s", out)
 	}
 }
@@ -249,12 +249,12 @@ func TestAResponseEchoingTheCredentialIsScrubbed(t *testing.T) {
 			}))
 			defer srv.Close()
 
-			c := newTestHostedClient(t, srv, "Bearer sup3rs3cr3t", nil)
+			c := newTestHostedClient(t, srv, "Bearer YOUR_SECRET_TOKEN", nil)
 			body, _, err := c.do(context.Background(), request{Method: "GET", Path: "/api/v1/health"}, noRetry)
 			if err != nil {
 				t.Fatalf("do: %v", err)
 			}
-			if strings.Contains(string(body), "sup3rs3cr3t") {
+			if strings.Contains(string(body), "YOUR_SECRET_TOKEN") {
 				t.Fatalf("the response body carried the credential back out: %s", body)
 			}
 			if !strings.Contains(string(body), secret.Mask) {
@@ -303,7 +303,7 @@ func TestAnOversizedResponseIsRefused(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	c := newTestHostedClient(t, srv, "Bearer live-token", nil)
+	c := newTestHostedClient(t, srv, "Bearer YOUR_TOKEN", nil)
 	_, _, err := c.do(context.Background(), request{Method: "GET", Path: "/api/v1/health"}, noRetry)
 
 	if !errors.Is(err, errResponseTooLarge) {
@@ -315,7 +315,7 @@ func TestAnOversizedResponseIsRefused(t *testing.T) {
 // the request is written must not tell an operator to go and check.
 func TestATransportFailureBeforeTheRequestIsWrittenClaimsNothingWasSent(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
-	c := newTestHostedClient(t, srv, "Bearer live-token", nil)
+	c := newTestHostedClient(t, srv, "Bearer YOUR_TOKEN", nil)
 	srv.Close() // nothing is listening now
 
 	_, _, err := c.do(context.Background(), request{Method: "POST", Path: "/api/v1/commands"}, noRetry)

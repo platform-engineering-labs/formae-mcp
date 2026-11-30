@@ -19,10 +19,10 @@ const classicView = `{"schemaVersion":1,"profile":"dev",
 const hostedView = `{"schemaVersion":1,"profile":"prod",
  "connection":{"mode":"hosted","endpoint":"https://cloud.formae.ai",
  "installation":"3HzFPXfPDGhwLJJVtaHbmFs6vLa","auth":{"type":"oidc"}},
- "credential":"Bearer live-token"}`
+ "credential":"Bearer YOUR_TOKEN"}`
 
 // token is recognisable, so a leak into an error shows up in a substring check.
-const token = "Bearer sup3rs3cr3t"
+const token = "Bearer YOUR_SECRET_TOKEN"
 
 func TestDecodeResolved_Classic(t *testing.T) {
 	got, err := decodeResolved([]byte(classicView))
@@ -56,7 +56,7 @@ func TestDecodeResolved_Hosted(t *testing.T) {
 	if got.Conn != Connection(want) {
 		t.Errorf("connection: want %#v, got %#v", want, got.Conn)
 	}
-	if got.Credential.Reveal() != "Bearer live-token" {
+	if got.Credential.Reveal() != "Bearer YOUR_TOKEN" {
 		t.Errorf("credential: got %q", got.Credential.Reveal())
 	}
 }
@@ -377,7 +377,7 @@ func TestResolveVia_ContainsTheCredential(t *testing.T) {
 		if err != nil {
 			t.Fatalf("marshalling Resolved: %v", err)
 		}
-		if strings.Contains(string(out), "live-token") {
+		if strings.Contains(string(out), "YOUR_TOKEN") {
 			t.Fatalf("a JSON rendering of Resolved leaked the credential: %s", out)
 		}
 	})
